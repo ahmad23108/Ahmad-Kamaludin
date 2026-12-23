@@ -1,0 +1,1941 @@
+```html
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#CC0000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MotoCek Honda — Deteksi Kerusakan, Asisten Suara & Pengingat Servis</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Roboto', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            honda: {
+              red: '#CC0000',
+              accent: '#D32F2F',
+              darkRed: '#9A0007',
+              softRed: '#FEE2E2',
+            }
+          },
+          boxShadow: {
+            'm3': '0 2px 10px -2px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.04)',
+            'm3-lg': '0 12px 30px -8px rgba(15, 23, 42, 0.22), 0 4px 12px -4px rgba(15, 23, 42, 0.10)',
+            'fab': '0 8px 24px -4px rgba(204, 0, 0, 0.45)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', Roboto, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    @media (min-width: 768px) {
+      body {
+        background-image: radial-gradient(circle at 18% 20%, rgba(204, 0, 0, 0.07), transparent 45%),
+                          radial-gradient(circle at 82% 80%, rgba(15, 23, 42, 0.07), transparent 45%);
+      }
+      .dark body {
+        background-image: radial-gradient(circle at 18% 20%, rgba(204, 0, 0, 0.16), transparent 45%),
+                          radial-gradient(circle at 82% 80%, rgba(30, 41, 59, 0.55), transparent 45%);
+      }
+    }
+
+    /* MIL Indicator Glow */
+    .mil-lamp-on {
+      background-color: #F59E0B !important;
+      box-shadow: 0 0 26px #F59E0B, 0 0 50px rgba(245, 158, 11, 0.65), inset 0 0 12px #FEF3C7;
+      color: #451A03 !important;
+      transform: scale(1.06);
+    }
+
+    /* Voice Pulse Ring Animation */
+    @keyframes voicePulse {
+      0% { transform: scale(1); opacity: 0.7; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
+    .voice-listening-ring {
+      animation: voicePulse 1.3s cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    }
+
+    /* Voice Wave Bars */
+    @keyframes waveBar {
+      0%, 100% { height: 6px; }
+      50% { height: 26px; }
+    }
+    .wave-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #CC0000;
+      transition: height 0.15s ease;
+    }
+    .wave-active .wave-bar:nth-child(1) { animation: waveBar 0.75s ease-in-out infinite 0.0s; }
+    .wave-active .wave-bar:nth-child(2) { animation: waveBar 0.75s ease-in-out infinite 0.12s; }
+    .wave-active .wave-bar:nth-child(3) { animation: waveBar 0.75s ease-in-out infinite 0.24s; }
+    .wave-active .wave-bar:nth-child(4) { animation: waveBar 0.75s ease-in-out infinite 0.36s; }
+    .wave-active .wave-bar:nth-child(5) { animation: waveBar 0.75s ease-in-out infinite 0.18s; }
+    .wave-active .wave-bar:nth-child(6) { animation: waveBar 0.75s ease-in-out infinite 0.06s; }
+
+    /* Toast */
+    @keyframes slideUpToast {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.95); }
+      14% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      86% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, 10px) scale(0.95); }
+    }
+    .toast-animate {
+      animation: slideUpToast 3.2s ease forwards;
+    }
+
+    /* Modal Slide In */
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(28px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalIn 0.24s cubic-bezier(0.2, 0, 0, 1) forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-200 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen flex justify-center">
+
+  <!-- ==================== ANDROID APP SHELL ==================== -->
+  <div id="app-shell" class="w-full max-w-[480px] min-h-screen bg-[#F4F6F8] dark:bg-[#0B1120] relative flex flex-col shadow-2xl border-x border-slate-200/80 dark:border-slate-800/80 overflow-x-clip">
+
+    <!-- ==================== HEADER BAR ==================== -->
+    <header class="sticky top-0 z-30 bg-[#CC0000] dark:bg-[#9A0007] text-white px-4 py-3 shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L4 6v6c0 5.5 3.4 9.9 8 11 4.6-1.1 8-5.5 8-11V6l-8-4z" />
+              <path d="M9.5 11.5l2 2 4-4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-[15px] font-extrabold leading-tight tracking-tight truncate">MotoCek Honda</h1>
+            <p class="text-[11px] text-white/85 truncate font-medium">Asisten Suara & Pengingat Servis</p>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Download App Button -->
+          <button onclick="openDownloadModal()" title="Unduh & Install Aplikasi Android"
+            class="h-9 px-2.5 rounded-full bg-white text-[#CC0000] hover:bg-slate-100 active:scale-95 transition flex items-center gap-1 font-bold text-[11px] shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            <span>Unduh</span>
+          </button>
+
+          <!-- Dark Mode Toggle -->
+          <button id="btn-dark-mode" onclick="toggleDarkMode()" title="Mode Gelap / Terang"
+            class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+            <svg id="icon-moon" class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg id="icon-sun" class="w-[18px] h-[18px] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+              <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+            </svg>
+          </button>
+
+          <!-- Backup / Panduan Button -->
+          <button onclick="openBackupGuideModal()" title="Backup & Panduan"
+            class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 px-3.5 pt-3.5 pb-28 space-y-4">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: DIAGNOSA                                           -->
+      <!-- ========================================================= -->
+      <section id="tab-diagnosa" class="tab-panel space-y-4">
+
+        <!-- HERO CARD: ASISTEN SUARA TROUBLESHOOTING -->
+        <div onclick="openVoiceModal()"
+          class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#CC0000] via-[#D32F2F] to-[#8E0000] text-white p-4 shadow-m3-lg cursor-pointer active:scale-[0.99] transition group">
+          <div class="absolute -right-6 -top-6 w-28 h-28 rounded-full bg-white/10 blur-xl"></div>
+          <div class="relative flex items-center gap-3.5">
+            <div class="relative shrink-0">
+              <div class="w-14 h-14 rounded-2xl bg-white text-[#CC0000] flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="23"/>
+                  <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+              </div>
+              <span class="absolute -top-1 -right-1 px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[9px] font-extrabold uppercase tracking-wide shadow">AI</span>
+            </div>
+            <div class="min-w-0 flex-1">
+              <h2 class="text-sm font-extrabold leading-tight">Asisten Suara Diagnosa</h2>
+              <p class="text-[11px] text-white/90 mt-0.5 leading-snug">
+                Ceritakan keluhan motor Anda dengan suara Bahasa Indonesia — otomatis terdeteksi & dibacakan!
+              </p>
+              <div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/20 backdrop-blur-sm text-[10px] font-bold">
+                <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+                Ketuk untuk Mulai Bicara
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Diagnosis Wizard -->
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="w-8 h-8 rounded-xl bg-red-50 dark:bg-red-950/60 text-[#CC0000] flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white leading-tight">Deteksi Cepat (Wizard)</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Pilih tipe motor & kategori gejala secara instan</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">1. Pilih Tipe Motor Honda</label>
+              <select id="wizard-motor" onchange="runWizardDiagnosis()"
+                class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#CC0000]">
+                <option value="">-- Pilih Model Motor Honda --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">2. Pilih Kategori Gejala</label>
+              <select id="wizard-category" onchange="runWizardDiagnosis()"
+                class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#CC0000]">
+                <option value="">-- Pilih Kategori Masalah --</option>
+                <option value="Mesin & Injeksi">Mesin & Injeksi</option>
+                <option value="Stater & Kelistrikan">Stater & Kelistrikan</option>
+                <option value="CVT/Transmisi/Rantai">CVT / Transmisi / Rantai</option>
+                <option value="Pendingin/Radiator">Pendingin / Radiator</option>
+                <option value="Rem & Kaki-Kaki">Rem & Kaki-Kaki</option>
+                <option value="Smart Key & ISS">Smart Key & ISS</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="wizard-result" class="mt-3 hidden"></div>
+        </div>
+
+        <!-- Search & Filter Chips -->
+        <div class="space-y-2.5">
+          <div class="relative">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <input id="search-motor" type="text" oninput="renderMotorList()"
+              placeholder="Cari motor atau gejala (gredek, brebet, ISS, radiator, rantai)..."
+              class="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white dark:bg-[#1E293B] border border-slate-200 dark:border-slate-700 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-[#CC0000]" />
+            <button id="btn-clear-search" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="setMotorFilter('Semua')" data-filter="Semua" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[#CC0000] text-white shadow-sm">Semua (14)</button>
+            <button onclick="setMotorFilter('Matic')" data-filter="Matic" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-white dark:bg-[#1E293B] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Matic (8)</button>
+            <button onclick="setMotorFilter('Bebek')" data-filter="Bebek" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-white dark:bg-[#1E293B] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Bebek (3)</button>
+            <button onclick="setMotorFilter('Sport')" data-filter="Sport" class="filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-white dark:bg-[#1E293B] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">Sport (3)</button>
+          </div>
+        </div>
+
+        <!-- Motor List Header -->
+        <div class="flex items-center justify-between px-0.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Daftar Motor Honda</h3>
+          <span id="motor-count-label" class="text-[11px] font-semibold text-[#CC0000]">14 model</span>
+        </div>
+
+        <!-- Motor Cards Container -->
+        <div id="motor-list" class="grid grid-cols-1 gap-3"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: KODE MIL                                           -->
+      <!-- ========================================================= -->
+      <section id="tab-mil" class="tab-panel hidden space-y-4">
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center gap-2.5 mb-2">
+            <span class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+            </span>
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Pembaca Kedipan Lampu MIL PGM-FI</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Hitung kedipan lampu injeksi kuning di spidometer</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mt-3 text-[11px]">
+            <div class="bg-amber-50 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/50 rounded-xl p-2.5">
+              <div class="font-bold text-amber-800 dark:text-amber-300">Kedipan Panjang</div>
+              <div class="text-amber-700/90 dark:text-amber-400/90 mt-0.5">±1,3 detik = <strong>Nilai 10</strong></div>
+            </div>
+            <div class="bg-slate-50 dark:bg-slate-900/70 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5">
+              <div class="font-bold text-slate-800 dark:text-slate-200">Kedipan Pendek</div>
+              <div class="text-slate-600 dark:text-slate-400 mt-0.5">±0,3 detik = <strong>Nilai 1</strong></div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-2.5">
+            Contoh: <strong>1 Panjang + 2 Pendek</strong> = 10 + 2 = <strong>Kode MIL 12 (Injektor)</strong>.
+          </p>
+        </div>
+
+        <!-- Interactive Simulator -->
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900 dark:text-white">Kalkulator & Simulator Kedipan</h3>
+            <span id="mil-sim-status" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Siap</span>
+          </div>
+
+          <div class="flex flex-col items-center justify-center py-4 bg-slate-900 dark:bg-black/60 rounded-2xl border border-slate-800 mb-4">
+            <div id="mil-lamp" class="w-16 h-16 rounded-full bg-slate-800 border-4 border-slate-700 text-slate-600 flex items-center justify-center transition-all duration-100">
+              <svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C9.24 2 7 4.24 7 7v4H5v2h2v3l-2 2v1h14v-1l-2-2v-3h2v-2h-2V7c0-2.76-2.24-5-5-5zm0 2c1.66 0 3 1.34 3 3v4H9V7c0-1.66 1.34-3 3-3zm-2 15h4v2h-4v-2z"/>
+              </svg>
+            </div>
+            <div class="mt-3 text-center">
+              <div class="text-[11px] uppercase tracking-widest text-slate-400 font-semibold">Total Kode MIL</div>
+              <div id="mil-total-display" class="text-3xl font-extrabold text-white tracking-tight">12</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div class="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 border border-slate-200 dark:border-slate-700 text-center">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Panjang (×10)</div>
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="adjustMil('long', -1)" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 font-bold text-lg hover:bg-slate-100 active:scale-95 transition">−</button>
+                <span id="mil-long-val" class="text-xl font-extrabold text-slate-900 dark:text-white">1</span>
+                <button onclick="adjustMil('long', 1)" class="w-9 h-9 rounded-xl bg-[#CC0000] text-white font-bold text-lg hover:bg-[#9A0007] active:scale-95 transition">+</button>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 dark:bg-slate-900 rounded-xl p-3 border border-slate-200 dark:border-slate-700 text-center">
+              <div class="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1.5">Pendek (×1)</div>
+              <div class="flex items-center justify-between gap-2">
+                <button onclick="adjustMil('short', -1)" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 font-bold text-lg hover:bg-slate-100 active:scale-95 transition">−</button>
+                <span id="mil-short-val" class="text-xl font-extrabold text-slate-900 dark:text-white">2</span>
+                <button onclick="adjustMil('short', 1)" class="w-9 h-9 rounded-xl bg-[#CC0000] text-white font-bold text-lg hover:bg-[#9A0007] active:scale-95 transition">+</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-sim-mil" onclick="simulateMilBlink()"
+            class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] transition text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Simulasikan Kedipan
+          </button>
+
+          <div id="mil-diagnosis-box" class="mt-3"></div>
+        </div>
+
+        <div class="space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 px-0.5">Referensi 12 Kode MIL Honda PGM-FI</h3>
+          <div id="mil-reference-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: SERVIS (PENGINGAT KONSUMEN)                        -->
+      <!-- ========================================================= -->
+      <section id="tab-servis" class="tab-panel hidden space-y-4">
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-start justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Pengingat Servis Konsumen</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Multi-motor otomatis sesuai tipe & sistem pendingin</p>
+            </div>
+            <button onclick="openVehicleModal()"
+              class="shrink-0 px-3 py-2 rounded-xl bg-[#CC0000] hover:bg-[#9A0007] active:scale-95 transition text-white text-xs font-bold flex items-center gap-1.5 shadow-sm">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Tambah Motor
+            </button>
+          </div>
+
+          <div id="service-summary-pills" class="grid grid-cols-3 gap-2 mb-3"></div>
+
+          <div class="flex items-center gap-2 pt-2.5 border-t border-slate-100 dark:border-slate-700/70">
+            <button onclick="testBrowserNotification()"
+              class="flex-1 py-2 px-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-slate-700 dark:text-slate-200 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-[#CC0000]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              Aktifkan & Uji Notifikasi
+            </button>
+            <button onclick="resetSampleVehicles()"
+              class="py-2 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition text-slate-600 dark:text-slate-300 text-[11px] font-semibold">
+              Reset Demo
+            </button>
+          </div>
+        </div>
+
+        <div id="vehicle-reminder-list" class="space-y-3.5"></div>
+
+        <div class="bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-3 text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
+          <strong>Catatan:</strong> Jadwal servis di atas adalah acuan umum pemakaian harian. Sesuaikan dengan <em>Buku Pedoman Pemilik</em> Honda dan kondisi jalan.
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: RIWAYAT & BACKUP                                   -->
+      <!-- ========================================================= -->
+      <section id="tab-riwayat" class="tab-panel hidden space-y-4">
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900 dark:text-white">Riwayat Servis & Diagnosa</h2>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Termasuk hasil diagnosa Asisten Suara</p>
+            </div>
+            <button onclick="openAddHistoryModal()"
+              class="px-3 py-2 rounded-xl bg-[#CC0000] hover:bg-[#9A0007] active:scale-95 transition text-white text-xs font-bold flex items-center gap-1 shadow-sm">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Catatan
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="setHistoryFilter('Semua')" data-hfilter="Semua" class="hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#CC0000] text-white transition shrink-0">Semua</button>
+            <button onclick="setHistoryFilter('Servis')" data-hfilter="Servis" class="hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0">Servis</button>
+            <button onclick="setHistoryFilter('Diagnosa Suara')" data-hfilter="Diagnosa Suara" class="hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0">Diagnosa Suara</button>
+            <button onclick="setHistoryFilter('Diagnosa Kerusakan')" data-hfilter="Diagnosa Kerusakan" class="hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0">Diagnosa</button>
+          </div>
+
+          <button onclick="copyHistoryReport()"
+            class="w-full py-2 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            Salin Ringkasan Laporan
+          </button>
+        </div>
+
+        <div id="history-timeline" class="space-y-2.5"></div>
+
+        <!-- Download & Backup Card -->
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70 space-y-2.5">
+          <h3 class="text-xs font-extrabold text-slate-900 dark:text-white">Unduh Aplikasi & Cadangan Data</h3>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="openDownloadModal()" class="py-2.5 px-3 rounded-xl bg-[#CC0000] text-white text-xs font-bold hover:bg-[#9A0007] transition">Unduh Aplikasi</button>
+            <button onclick="openBackupGuideModal()" class="py-2.5 px-3 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 text-xs font-bold transition">Backup JSON</button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ==================== FLOATING ACTION BUTTON (VOICE) ==================== -->
+    <button onclick="openVoiceModal()" title="Asisten Suara Diagnosa"
+      class="fixed bottom-[78px] right-4 sm:right-[calc(50%-224px)] z-30 w-14 h-14 rounded-full bg-[#CC0000] hover:bg-[#9A0007] active:scale-95 text-white shadow-fab flex items-center justify-center transition border-2 border-white dark:border-slate-900">
+      <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="23"/>
+        <line x1="8" y1="23" x2="16" y2="23"/>
+      </svg>
+    </button>
+
+    <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] z-30 bg-white/95 dark:bg-[#0F172A]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+      <div class="grid grid-cols-4 gap-1">
+        <button onclick="switchTab('diagnosa')" data-tab="diagnosa" class="nav-btn flex flex-col items-center py-1 rounded-2xl transition">
+          <span class="nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 bg-red-100 dark:bg-red-950/70 text-[#CC0000]">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+          </span>
+          <span class="nav-label text-[10px] font-bold text-[#CC0000]">Diagnosa</span>
+        </button>
+
+        <button onclick="switchTab('mil')" data-tab="mil" class="nav-btn flex flex-col items-center py-1 rounded-2xl transition">
+          <span class="nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 text-slate-500 dark:text-slate-400">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </span>
+          <span class="nav-label text-[10px] font-semibold text-slate-500 dark:text-slate-400">Kode MIL</span>
+        </button>
+
+        <button onclick="switchTab('servis')" data-tab="servis" class="nav-btn flex flex-col items-center py-1 rounded-2xl transition relative">
+          <span class="nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 text-slate-500 dark:text-slate-400 relative">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+            </svg>
+            <span id="nav-servis-dot" class="hidden absolute top-0.5 right-2.5 w-2 h-2 rounded-full bg-[#CC0000]"></span>
+          </span>
+          <span class="nav-label text-[10px] font-semibold text-slate-500 dark:text-slate-400">Servis</span>
+        </button>
+
+        <button onclick="switchTab('riwayat')" data-tab="riwayat" class="nav-btn flex flex-col items-center py-1 rounded-2xl transition">
+          <span class="nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 text-slate-500 dark:text-slate-400">
+            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+          </span>
+          <span class="nav-label text-[10px] font-semibold text-slate-500 dark:text-slate-400">Riwayat</span>
+        </button>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- ==================== MODAL / BOTTOM SHEET CONTAINER ==================== -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="handleOverlayClick(event)">
+    <div id="modal-content" class="w-full max-w-[480px] max-h-[92vh] bg-white dark:bg-[#1E293B] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col modal-animate"></div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toast-container" class="fixed bottom-24 left-1/2 z-[60] pointer-events-none w-[90%] max-w-[400px]"></div>
+
+  <!-- Hidden File Input for JSON Import -->
+  <input id="import-json-input" type="file" accept=".json,application/json" class="hidden" onchange="handleImportJSON(event)" />
+
+  <script>
+    // =========================================================================
+    // 1. DATA MASTER: 14 MODEL MOTOR HONDA INDONESIA
+    // =========================================================================
+    const HONDA_MODELS = [
+      { id: 'beat', name: 'Honda BeAT (FI/eSP)', aliases: ['beat', 'bit', 'beat esp', 'beat fi'], category: 'Matic', engine: '109,5 cc SOHC eSP', cooling: 'Udara', transmission: 'CVT', oilCap: '0,65 L', smartKey: false, iss: true },
+      { id: 'scoopy', name: 'Honda Scoopy (FI/eSP)', aliases: ['scoopy', 'skupi'], category: 'Matic', engine: '109,5 cc SOHC eSP', cooling: 'Udara', transmission: 'CVT', oilCap: '0,65 L', smartKey: true, iss: true },
+      { id: 'genio', name: 'Honda Genio (eSP)', aliases: ['genio'], category: 'Matic', engine: '109,5 cc SOHC eSP', cooling: 'Udara', transmission: 'CVT', oilCap: '0,65 L', smartKey: false, iss: true },
+      { id: 'vario125', name: 'Honda Vario 125 (eSP)', aliases: ['vario 125', 'vario125'], category: 'Matic', engine: '124,8 cc SOHC eSP', cooling: 'Cairan', transmission: 'CVT', oilCap: '0,8 L', smartKey: true, iss: true },
+      { id: 'vario160', name: 'Honda Vario 160 (eSP+)', aliases: ['vario 160', 'vario160', 'vario'], category: 'Matic', engine: '156,9 cc 4V eSP+', cooling: 'Cairan', transmission: 'CVT', oilCap: '0,8 L', smartKey: true, iss: true },
+      { id: 'pcx160', name: 'Honda PCX 160 (eSP+)', aliases: ['pcx', 'pcx 160', 'pcx160'], category: 'Matic', engine: '156,9 cc 4V eSP+', cooling: 'Cairan', transmission: 'CVT', oilCap: '0,8 L', smartKey: true, iss: true },
+      { id: 'adv160', name: 'Honda ADV 160 (eSP+)', aliases: ['adv', 'adv 160', 'adv160'], category: 'Matic', engine: '156,9 cc 4V eSP+', cooling: 'Cairan', transmission: 'CVT', oilCap: '0,8 L', smartKey: true, iss: true },
+      { id: 'stylo160', name: 'Honda Stylo 160 (eSP+)', aliases: ['stylo', 'stylo 160', 'stylo160'], category: 'Matic', engine: '156,9 cc 4V eSP+', cooling: 'Cairan', transmission: 'CVT', oilCap: '0,8 L', smartKey: true, iss: true },
+      { id: 'revox', name: 'Honda Revo X / Fit (PGM-FI)', aliases: ['revo', 'revo x', 'revo fit'], category: 'Bebek', engine: '109,17 cc SOHC PGM-FI', cooling: 'Udara', transmission: 'Manual', oilCap: '0,8 L', smartKey: false, iss: false },
+      { id: 'suprax125', name: 'Honda Supra X 125 FI', aliases: ['supra x', 'supra 125', 'supra'], category: 'Bebek', engine: '124,89 cc SOHC PGM-FI', cooling: 'Udara', transmission: 'Manual', oilCap: '0,7 L', smartKey: false, iss: false },
+      { id: 'supragtr150', name: 'Honda Supra GTR 150', aliases: ['gtr', 'supra gtr', 'gtr 150'], category: 'Bebek', engine: '149,16 cc DOHC 6-Speed', cooling: 'Cairan', transmission: 'Manual', oilCap: '1,1 L', smartKey: false, iss: false },
+      { id: 'cb150r', name: 'Honda CB150R StreetFire', aliases: ['cb150r', 'cb 150', 'streetfire'], category: 'Sport', engine: '149,16 cc DOHC 6-Speed', cooling: 'Cairan', transmission: 'Manual', oilCap: '1,1 L', smartKey: false, iss: false },
+      { id: 'cbr150r', name: 'Honda CBR150R', aliases: ['cbr150r', 'cbr 150', 'cbr'], category: 'Sport', engine: '149,16 cc DOHC 6-Speed', cooling: 'Cairan', transmission: 'Manual', oilCap: '1,1 L', smartKey: false, iss: false },
+      { id: 'crf150l', name: 'Honda CRF150L', aliases: ['crf', 'crf 150', 'crf150l'], category: 'Sport', engine: '149,15 cc SOHC 5-Speed', cooling: 'Udara', transmission: 'Manual', oilCap: '1,0 L', smartKey: false, iss: false },
+    ];
+
+    // =========================================================================
+    // 2. DATA MASTER: GEJALA TROUBLESHOOTING
+    // =========================================================================
+    const SYMPTOMS_DB = [
+      {
+        id: 'cvt-gredek',
+        title: 'Gredek / Getar di Tarikan Awal (CVT)',
+        category: 'CVT/Transmisi/Rantai',
+        severity: 'Sedang',
+        applyTo: (m) => m.category === 'Matic',
+        keywords: ['gredek', 'getar', 'tarikan awal', 'angkatan awal', 'cvt', 'kampas ganda', 'mangkok'],
+        causes: ['Kampas ganda & mangkok kopling kotor penuh debu', 'Mangkok kopling gosong/bergaris', 'Roller CVT sudah peyang atau aus', 'Per centrik lemah'],
+        selfCheck: ['Amati apakah getaran hanya muncul di RPM rendah (0–20 km/jam).', 'Hindari menahan gas dan rem secara bersamaan saat macet.'],
+        ahassAction: ['Bongkar dan bersihkan seluruh area CVT dari debu.', 'Amplaskan ringan/ganti kampas ganda & mangkok bila sudah gosong.', 'Periksa keausan roller dan beri grease khusus CVT secukupnya.']
+      },
+      {
+        id: 'vbelt-bunyi',
+        title: 'V-Belt Bunyi Berdecit / Berisik',
+        category: 'CVT/Transmisi/Rantai',
+        severity: 'Sedang',
+        applyTo: (m) => m.category === 'Matic',
+        keywords: ['vbelt', 'v-belt', 'berisik', 'bunyi', 'decit', 'cvt', 'putus'],
+        causes: ['V-Belt sudah retak/getas melewati usia pakai (±24.000 km)', 'V-Belt terkena rembesan oli dari sil kruk as/gardan', 'Slider piece rumah roller aus'],
+        selfCheck: ['Catat jarak tempuh terakhir ganti V-Belt.', 'Cek apakah ada bekas oli menetes di bawah cover CVT.'],
+        ahassAction: ['Bongkar CVT dan cek kelenturan serta keretakan V-Belt.', 'Ganti V-Belt set dengan roller & slider piece bila sudah retak.', 'Ganti sil kruk as jika ditemukan kebocoran oli.']
+      },
+      {
+        id: 'oli-gardan-bocor',
+        title: 'Suara Dengung dari Belakang / Oli Gardan',
+        category: 'CVT/Transmisi/Rantai',
+        severity: 'Kritis',
+        safetyWarning: 'Jangan teruskan perjalanan jarak jauh bila gardan mendengung keras agar gigi rasio tidak rontok.',
+        applyTo: (m) => m.category === 'Matic',
+        keywords: ['gardan', 'dengung', 'oli gardan', 'belakang', 'bocor', 'rembes', 'bearing'],
+        causes: ['Oli gardan kering atau tercampur air hujan', 'Bearing roda belakang / as puli aus', 'Rasio gigi gardan aus karena telat ganti oli'],
+        selfCheck: ['Cek kolong belakang motor apakah ada rembesan oli.', 'Pastikan selang pernapasan gardan tidak lepas/robek.'],
+        ahassAction: ['Kuras oli gardan (cek apakah warnanya putih susu tanda kemasukan air).', 'Ganti bearing rasio/roda yang oblak dan isi oli gardan baru sesuai takaran.']
+      },
+      {
+        id: 'rantai-kendor',
+        title: 'Rantai Kendor, Berisik atau Terasa Hentakan',
+        category: 'CVT/Transmisi/Rantai',
+        severity: 'Sedang',
+        applyTo: (m) => m.category === 'Bebek' || m.category === 'Sport',
+        keywords: ['rantai', 'gir', 'gear', 'kendor', 'berisik', 'hentakan', 'bunyi'],
+        causes: ['Jarak main rantai melebihi standar (25–35 mm)', 'Rantai kering kurang pelumas', 'Mata gir sudah runcing/aus tidak merata'],
+        selfCheck: ['Standar tengah motor, tekan rantai ke atas dan bawah untuk cek jarak mainnya.', 'Bersihkan kotoran dan semprotkan chain lube tiap 500–1.000 km.'],
+        ahassAction: ['Setel ulang kekencangan rantai dan kelurusan roda belakang.', 'Ganti 1 set rantai & gir (gear set) bila mata gir sudah runcing.']
+      },
+      {
+        id: 'kopling-selip',
+        title: 'Kopling Selip / Tarikan Mesin Ngempos',
+        category: 'CVT/Transmisi/Rantai',
+        severity: 'Sedang',
+        applyTo: (m) => m.category === 'Bebek' || m.category === 'Sport',
+        keywords: ['kopling', 'selip', 'berat', 'ngempos', 'kampas kopling'],
+        causes: ['Setelan kabel kopling terlalu rapat', 'Kampas kopling aus atau gosong', 'Per kopling melemah / oli tidak sesuai JASO MA'],
+        selfCheck: ['Periksa jarak main bebas tuas kopling (ideal 10–20 mm).', 'Pastikan memakai oli JASO MA/MA2 untuk motor kopling basah.'],
+        ahassAction: ['Setel ulang kabel kopling.', 'Bongkar bak kopling untuk mengecek ketebalan kampas & pelat gesek.']
+      },
+      {
+        id: 'overheat-radiator',
+        title: 'Mesin Overheat / Indikator Suhu Merah Menyala',
+        category: 'Pendingin/Radiator',
+        severity: 'Kritis',
+        safetyWarning: 'BAHAYA! Segera menepi dan matikan mesin. JANGAN membuka tutup radiator saat mesin masih panas.',
+        applyTo: (m) => m.cooling === 'Cairan',
+        keywords: ['radiator', 'overheat', 'panas', 'suhu', 'merah', 'coolant', 'kipas', 'habis'],
+        causes: ['Air radiator (coolant) habis atau bocor', 'Kipas radiator macet / sensor ECT bermasalah', 'Thermostat macet tertutup', 'Kisi-kisi radiator tertutup lumpur tebal'],
+        selfCheck: ['Setelah mesin benar-benar dingin, cek ketinggian coolant di tabung reservoir.', 'Bersihkan lumpur di kisi radiator dengan semprotan air lembut.'],
+        ahassAction: ['Lakukan bleeding udara palsu di sistem pendingin.', 'Uji kerja kipas radiator, thermostat, dan sensor ECT.', 'Periksa kebocoran pada sil waterpump atau selang radiator.']
+      },
+      {
+        id: 'smartkey-gagal',
+        title: 'Smart Key (Keyless) Tidak Terdeteksi',
+        category: 'Smart Key & ISS',
+        severity: 'Sedang',
+        applyTo: (m) => m.smartKey === true,
+        keywords: ['smart key', 'keyless', 'remote', 'baterai', 'knob', 'tidak terdeteksi'],
+        causes: ['Baterai remote fob lemah atau habis (CR2032)', 'Interferensi sinyal', 'Aki motor lemah'],
+        selfCheck: ['Pastikan lampu LED di remote menyala hijau.', 'Ganti baterai remote CR2032 baru.', 'Gunakan Emergency ID Tag bila darurat.'],
+        ahassAction: ['Periksa tegangan aki motor dan soket receiver Smart Key.']
+      },
+      {
+        id: 'iss-tidak-aktif',
+        title: 'Idling Stop System (ISS) Tidak Aktif',
+        category: 'Smart Key & ISS',
+        severity: 'Ringan',
+        applyTo: (m) => m.iss === true,
+        keywords: ['iss', 'idling stop', 'mati otomatis', 'aki', 'indikator'],
+        causes: ['Saklar ISS posisi OFF', 'Suhu mesin belum mencapai ±60°C', 'Tegangan aki di bawah standar'],
+        selfCheck: ['Pastikan saklar ISS di stang kanan dalam posisi ON.', 'Jalankan motor minimal 10 km/jam agar suhu mesin tercapai.'],
+        ahassAction: ['Ukur tegangan & kesehatan aki dengan battery tester.']
+      },
+      {
+        id: 'sulit-starter',
+        title: 'Sulit Distarter / Aki Soak / Susah Nyala',
+        category: 'Stater & Kelistrikan',
+        severity: 'Sedang',
+        applyTo: () => true,
+        keywords: ['starter', 'stater', 'aki', 'soak', 'tekor', 'susah nyala', 'mogok', 'pagi', 'mati', 'klik'],
+        causes: ['Tegangan aki turun di bawah 12,4 Volt', 'Switch rem belakang/depan kotor', 'Kiprok bermasalah tidak mengisi aki', 'Busi basah/kotor'],
+        selfCheck: ['Cek nyala lampu depan & bunyi klakson; bila redup/pelan berarti aki soak.', 'Tarik penuh tuas rem kiri atau kanan sambil menekan tombol starter.'],
+        ahassAction: ['Cek beban pengisian spul dan kiprok menggunakan multimeter.', 'Setrum ulang atau ganti aki (GTZ5S/GTZ6V sesuai model).']
+      },
+      {
+        id: 'mesin-brebet',
+        title: 'Mesin Brebet, Nembak, Ngempos & Tarikan Berat',
+        category: 'Mesin & Injeksi',
+        severity: 'Sedang',
+        applyTo: () => true,
+        keywords: ['brebet', 'nembak', 'ngempos', 'tersendat', 'injeksi', 'busi', 'filter', 'berat', 'hujan', 'mogok'],
+        causes: ['Busi aus/kotor atau kop busi kemasukan air (saat hujan)', 'Filter udara tersumbat debu tebal', 'Injektor / throttle body kotor', 'Tekanan pompa bensin (fuel pump) melemah'],
+        selfCheck: ['Periksa kop busi bila brebet muncul saat hujan.', 'Cek apakah lampu MIL kuning berkedip di spidometer.'],
+        ahassAction: ['Bersihkan throttle body & infus injektor.', 'Ganti busi dan filter udara (JANGAN disemprot angin bertekanan tinggi).', 'Ukur tekanan fuel pump (standar ±294 kPa).']
+      },
+      {
+        id: 'asap-knalpot',
+        title: 'Knalpot Keluar Asap Putih / Hitam (Ngebul)',
+        category: 'Mesin & Injeksi',
+        severity: 'Kritis',
+        safetyWarning: 'Asap putih tebal tanda oli ikut terbakar. Segera cek volume oli agar mesin tidak macet (ngejim)!',
+        applyTo: () => true,
+        keywords: ['asap', 'knalpot', 'putih', 'hitam', 'oli', 'ngebul', 'boros'],
+        causes: ['Asap putih: ring piston aus atau sil klep bocor', 'Asap hitam: campuran BBM terlalu boros'],
+        selfCheck: ['Cek dipstick oli; jika oli cepat berkurang dan asap putih berbau sangit, segera ke bengkel.'],
+        ahassAction: ['Uji kompresi silinder & top overhaul bila asap putih.', 'Diagnosa injeksi dengan HDS untuk asap hitam.']
+      },
+      {
+        id: 'lampu-klakson-mati',
+        title: 'Lampu Redup / Klakson Mati / Kelistrikan Drop',
+        category: 'Stater & Kelistrikan',
+        severity: 'Ringan',
+        applyTo: () => true,
+        keywords: ['lampu', 'klakson', 'redup', 'kelistrikan', 'drop', 'sekring', 'putus', 'mati'],
+        causes: ['Sekring (fuse) putus', 'Kabel massa berkarat atau longgar', 'Kiprok lemah'],
+        selfCheck: ['Cek kotak sekring dekat aki.', 'Lepas sementara aksesori non-standar.'],
+        ahassAction: ['Ukur tegangan pengisian di RPM 5.000 (ideal 13,5 – 14,8 V).']
+      },
+      {
+        id: 'rem-bunyi',
+        title: 'Rem Bunyi Berdecit / Kurang Pakem / Blong',
+        category: 'Rem & Kaki-Kaki',
+        severity: 'Kritis',
+        safetyWarning: 'Sistem rem vital untuk keselamatan. Jangan tunda penggantian bila kampas rem sudah tipis!',
+        applyTo: () => true,
+        keywords: ['rem', 'bunyi', 'decit', 'pakem', 'kampas', 'cakram', 'blong'],
+        causes: ['Kampas rem aus/habis atau kotor', 'Piringan cakram bergelombang', 'Minyak rem kotor / kemasukan angin palsu'],
+        selfCheck: ['Intip ketebalan kampas rem cakram dari celah kaliper (ganti jika < 2 mm).'],
+        ahassAction: ['Bersihkan kaliper & kampas rem, ganti bila tipis.', 'Kuras dan bleeding minyak rem DOT 3/4 setiap 2 tahun.']
+      },
+      {
+        id: 'komsteer-oblak',
+        title: 'Setang / Komstir Goyang & Ban / Velg Oleng',
+        category: 'Rem & Kaki-Kaki',
+        severity: 'Sedang',
+        applyTo: () => true,
+        keywords: ['ban', 'velg', 'oleng', 'goyang', 'komstir', 'komsteer', 'oblak', 'setang', 'kaki'],
+        causes: ['Tekanan angin ban kurang', 'Bearing komstir aus/kendur', 'Laher (bearing) roda oblak atau velg penyok'],
+        selfCheck: ['Cek tekanan angin ban (Depan 29 psi, Belakang 33 psi).', 'Standar tengah motor, goyangkan ban ke kiri-kanan untuk cek laher.'],
+        ahassAction: ['Setel ulang atau ganti 1 set komstir.', 'Ganti bearing roda yang aus / press velg.']
+      }
+    ];
+
+    // =========================================================================
+    // 3. DATA MASTER: 12 KODE MIL PGM-FI HONDA
+    // =========================================================================
+    const MIL_CODES = [
+      { code: 1, name: 'Sensor MAP', desc: 'Manifold Absolute Pressure (tekanan udara intake)', impact: 'Mesin sulit hidup, langsam tidak stabil, bensin boros.', action: 'Cek soket sensor MAP/TP & pastikan kabel tidak putus.' },
+      { code: 7, name: 'Sensor EOT / ECT', desc: 'Engine Oil / Coolant Temperature (suhu mesin)', impact: 'Sulit starter saat dingin, kipas radiator nyala terus.', action: 'Periksa soket & kabel sensor suhu di blok silinder / thermostat.' },
+      { code: 8, name: 'Sensor TP', desc: 'Throttle Position (posisi bukaan gas)', impact: 'Akselerasi tersendat/brebet, tenaga drop.', action: 'Bersihkan throttle body & periksa soket sensor TP.' },
+      { code: 9, name: 'Sensor IAT', desc: 'Intake Air Temperature (suhu udara masuk)', impact: 'Campuran BBM kurang akurat saat suhu berubah.', action: 'Periksa konektor sensor IAT pada box filter udara.' },
+      { code: 11, name: 'Sensor VS', desc: 'Vehicle Speed (kecepatan kendaraan)', impact: 'Spidometer mati, ISS tidak aktif.', action: 'Cek kabel sensor kecepatan di area gir/roda.' },
+      { code: 12, name: 'Injektor', desc: 'Sistem pengabutan bahan bakar', impact: 'Mesin mati mendadak atau pincang/brebet parah.', action: 'Cek soket injektor, tekanan fuel pump, dan bersihkan injektor.' },
+      { code: 21, name: 'Sensor O2', desc: 'Oxygen Sensor di leher knalpot', impact: 'Konsumsi BBM boros, emisi naik.', action: 'Cek kabel sensor O2 di knalpot apakah putus/terbakar.' },
+      { code: 29, name: 'IACV / FIDV', desc: 'Idle Air Control Valve (katup stasioner)', impact: 'Langsam tinggi atau mudah mati saat gas ditutup.', action: 'Bersihkan ruang katup IACV pada throttle body & reset ECM.' },
+      { code: 33, name: 'ECM EEPROM', desc: 'Memori internal modul ECM/ECU', impact: 'Kinerja injeksi tidak optimal.', action: 'Lakukan reset ECM; bila tetap muncul cek di AHASS dengan HDS.' },
+      { code: 52, name: 'Sensor CKP', desc: 'Crankshaft Position Sensor (putaran mesin)', impact: 'Motor mati total tidak bisa distarter.', action: 'Periksa jalur kabel CKP dari area magnet.' },
+      { code: 54, name: 'Bank Angle Sensor', desc: 'Sensor sudut kemiringan motor', impact: 'Mesin mati otomatis bila motor rebah/jatuh.', action: 'Tegakkan motor, putar kunci OFF lalu ON kembali.' },
+      { code: 67, name: 'Sensor O2 (Tipe Baru)', desc: 'Heated Oxygen Sensor (beberapa model eSP+)', impact: 'Indikator MIL menyala, konsumsi BBM berubah.', action: 'Cek soket & kabel sensor O2 serta lakukan reset ECM.' }
+    ];
+
+    // =========================================================================
+    // 4. DEFAULT STATE & LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      vehicles: 'motocok_honda_v2_vehicles',
+      history: 'motocok_honda_v2_history',
+      theme: 'motocok_honda_v2_theme'
+    };
+
+    function getDaysAgoISO(days) {
+      const d = new Date();
+      d.setDate(d.getDate() - days);
+      return d.toISOString().split('T')[0];
+    }
+
+    const DEFAULT_VEHICLES = [
+      {
+        id: 'veh-budi-1',
+        owner: 'Budi Santoso',
+        phone: '081234567890',
+        modelId: 'vario160',
+        plate: 'L 4521 AB',
+        currentKm: 11850,
+        lastServiceDate: getDaysAgoISO(78),
+        lastServiceKm: 9000,
+        oilIntervalKm: 3000,
+        oilIntervalMonths: 3,
+        lastItems: { oil: 9000, gardan: 4000, cvtCheck: 4000, vbelt: 0, chain: 0, sparkPlug: 4000, airFilter: 0, coolant: 0 }
+      },
+      {
+        id: 'veh-siti-2',
+        owner: 'Siti Rahma',
+        phone: '085798765432',
+        modelId: 'beat',
+        plate: 'L 6280 CD',
+        currentKm: 6300,
+        lastServiceDate: getDaysAgoISO(32),
+        lastServiceKm: 5200,
+        oilIntervalKm: 2000,
+        oilIntervalMonths: 2,
+        lastItems: { oil: 5200, gardan: 0, cvtCheck: 0, vbelt: 0, chain: 0, sparkPlug: 0, airFilter: 0, coolant: 0 }
+      }
+    ];
+
+    const DEFAULT_HISTORY = [
+      {
+        id: 'hist-1',
+        type: 'Servis',
+        date: getDaysAgoISO(32),
+        vehicleName: 'Siti Rahma - Honda BeAT (FI/eSP)',
+        plate: 'L 6280 CD',
+        km: 5200,
+        title: 'Ganti Oli Mesin & Cek Rem',
+        note: 'Oli SPX2 0,65 L diganti. Kondisi kampas rem aman.'
+      },
+      {
+        id: 'hist-2',
+        type: 'Diagnosa Suara',
+        date: getDaysAgoISO(10),
+        vehicleName: 'Budi Santoso - Honda Vario 160 (eSP+)',
+        plate: 'L 4521 AB',
+        km: 11400,
+        title: 'Gredek / Getar di Tarikan Awal (CVT)',
+        note: 'Transkrip suara: "Motor Vario 160 saya gredek pas angkatan awal". Disarankan servis CVT.'
+      }
+    ];
+
+    let state = {
+      activeTab: 'diagnosa',
+      motorFilter: 'Semua',
+      historyFilter: 'Semua',
+      milLong: 1,
+      milShort: 2,
+      isSimulatingMil: false,
+      vehicles: [],
+      history: []
+    };
+
+    // Runtime globals for Voice, TTS & PWA
+    let recognition = null;
+    let isListening = false;
+    let lastVoiceAnalysis = null;
+    let isSpeaking = false;
+    let deferredInstallPrompt = null;
+
+    // =========================================================================
+    // 5. INIT, STORAGE, THEME & PWA INSTALL PROMPT
+    // =========================================================================
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function loadState() {
+      try {
+        const sv = localStorage.getItem(STORAGE_KEYS.vehicles);
+        state.vehicles = sv ? JSON.parse(sv) : JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+        const sh = localStorage.getItem(STORAGE_KEYS.history);
+        state.history = sh ? JSON.parse(sh) : JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+        if (localStorage.getItem(STORAGE_KEYS.theme) === 'dark') {
+          document.documentElement.classList.add('dark');
+        }
+        updateThemeIcons();
+      } catch (e) {
+        state.vehicles = JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+        state.history = JSON.parse(JSON.stringify(DEFAULT_HISTORY));
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.vehicles, JSON.stringify(state.vehicles));
+        localStorage.setItem(STORAGE_KEYS.history, JSON.stringify(state.history));
+      } catch (e) {
+        showToast('Gagal menyimpan ke memori lokal.', 'error');
+      }
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+      updateThemeIcons();
+      showToast(isDark ? 'Mode Gelap aktif' : 'Mode Terang aktif', 'info');
+    }
+
+    function updateThemeIcons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+    }
+
+    // =========================================================================
+    // 6. TOAST, CLIPBOARD & TEXT-TO-SPEECH (TTS)
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const bgMap = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-red-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+      };
+      const el = document.createElement('div');
+      el.className = `toast-animate px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold text-center ${bgMap[type] || bgMap.info} mb-2`;
+      el.textContent = message;
+      container.innerHTML = '';
+      container.appendChild(el);
+      setTimeout(() => { if (el.parentNode) el.remove(); }, 3200);
+    }
+
+    function copyTextFallback(text, msg = 'Teks berhasil disalin!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg, 'success');
+      } catch (e) {
+        showToast('Gagal menyalin teks.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function speakText(text, btnId = null) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Fitur suara (TTS) tidak didukung di browser ini.', 'warning');
+        return;
+      }
+      if (isSpeaking) {
+        window.speechSynthesis.cancel();
+        isSpeaking = false;
+        if (btnId) updateTtsBtn(btnId, false);
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'id-ID';
+      utter.rate = 0.98;
+      utter.pitch = 1;
+      utter.onstart = () => {
+        isSpeaking = true;
+        if (btnId) updateTtsBtn(btnId, true);
+      };
+      utter.onend = utter.onerror = () => {
+        isSpeaking = false;
+        if (btnId) updateTtsBtn(btnId, false);
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    function updateTtsBtn(btnId, active) {
+      const el = document.getElementById(btnId);
+      if (!el) return;
+      el.innerHTML = active
+        ? `<svg class="w-4 h-4 animate-pulse" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Hentikan Suara`
+        : `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg> Dengarkan Penjelasan`;
+    }
+
+    function formatKm(n) {
+      return Number(n || 0).toLocaleString('id-ID') + ' km';
+    }
+
+    function formatDateID(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso + 'T00:00:00');
+      return isNaN(d.getTime()) ? iso : d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function getModelById(id) {
+      return HONDA_MODELS.find(m => m.id === id) || HONDA_MODELS[0];
+    }
+
+    // =========================================================================
+    // 7. FITUR BARU: ASISTEN SUARA TROUBLESHOOTING (STT + NLP/GEMINI + TTS)
+    // =========================================================================
+    const VOICE_EXAMPLES = [
+      'Motor Vario 160 saya gredek pas angkatan awal dan tarikan berat',
+      'Beat ESP susah distarter pagi hari lampu kuning kedip 12 kali',
+      'PCX 160 mesin cepat panas dan air radiator cepat habis',
+      'Supra X 125 brebet pas hujan dan knalpot nembak'
+    ];
+
+    function openVoiceModal() {
+      stopListening();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+
+      const html = `
+        <div class="bg-gradient-to-r from-[#CC0000] to-[#9A0007] text-white p-4 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-2xl bg-white/20 flex items-center justify-center">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            </span>
+            <div>
+              <h3 class="text-sm font-extrabold">Asisten Suara Diagnosa</h3>
+              <p class="text-[11px] text-white/85">Bahasa Indonesia • Offline & AI Ready</p>
+            </div>
+          </div>
+          <button onclick="closeVoiceModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="p-4 overflow-y-auto space-y-4 flex-1 text-xs">
+          <!-- Mic Button & Visualizer -->
+          <div class="flex flex-col items-center justify-center py-3 bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div class="relative flex items-center justify-center">
+              <div id="voice-pulse-ring" class="hidden absolute w-20 h-20 rounded-full bg-[#CC0000] voice-listening-ring"></div>
+              <button id="btn-voice-mic" onclick="toggleVoiceListening()"
+                class="relative z-10 w-20 h-20 rounded-full bg-[#CC0000] hover:bg-[#9A0007] active:scale-95 text-white shadow-fab flex items-center justify-center transition">
+                <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" y1="19" x2="12" y2="23"/>
+                  <line x1="8" y1="23" x2="16" y2="23"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Sound Wave Bars -->
+            <div id="voice-wave" class="flex items-center justify-center gap-1.5 h-8 mt-3">
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+              <span class="wave-bar"></span>
+            </div>
+
+            <p id="voice-status-text" class="text-[11px] font-bold text-slate-600 dark:text-slate-300 mt-1 text-center px-3">
+              Ketuk mikrofon lalu ceritakan keluhan motor Anda
+            </p>
+          </div>
+
+          <!-- Transcript Input / Fallback -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">Transkrip Keluhan (bisa diedit/diketik manual):</label>
+            <textarea id="voice-transcript" rows="2" placeholder="Contoh: Motor Vario 160 saya gredek pas angkatan awal..."
+              class="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-[#CC0000]"></textarea>
+            <button onclick="analyzeVoiceTranscript()"
+              class="mt-2 w-full py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 font-bold hover:opacity-90 active:scale-[0.98] transition flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Analisis Keluhan Sekarang
+            </button>
+          </div>
+
+          <!-- Example Chips -->
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Coba Contoh Keluhan Cepat:</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${VOICE_EXAMPLES.map(ex => `
+                <button onclick="useVoiceExample('${ex.replace(/'/g, "\\'")}')"
+                  class="text-left px-2.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-950/50 border border-slate-200 dark:border-slate-700 text-[10px] font-medium text-slate-700 dark:text-slate-200 transition">
+                  "${ex}"
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Analysis Output Area -->
+          <div id="voice-analysis-output" class="hidden space-y-3"></div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function closeVoiceModal() {
+      stopListening();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      isSpeaking = false;
+      closeModal();
+    }
+
+    function useVoiceExample(text) {
+      const ta = document.getElementById('voice-transcript');
+      if (ta) ta.value = text;
+      analyzeVoiceTranscript();
+    }
+
+    function toggleVoiceListening() {
+      if (isListening) {
+        stopListening();
+        return;
+      }
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        const st = document.getElementById('voice-status-text');
+        if (st) st.textContent = 'Browser ini tidak mendukung input mikrofon. Silakan ketik keluhan atau ketuk contoh di bawah.';
+        showToast('Mikrofon tidak didukung, gunakan ketik / contoh cepat.', 'warning');
+        return;
+      }
+
+      try {
+        recognition = new SR();
+        recognition.lang = 'id-ID';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+
+        recognition.onstart = () => {
+          isListening = true;
+          document.getElementById('voice-pulse-ring')?.classList.remove('hidden');
+          document.getElementById('voice-wave')?.classList.add('wave-active');
+          const st = document.getElementById('voice-status-text');
+          if (st) st.textContent = 'Mendengarkan... Silakan bicara sekarang';
+        };
+
+        recognition.onresult = (event) => {
+          let text = '';
+          for (let i = 0; i < event.results.length; i++) {
+            text += event.results[i][0].transcript;
+          }
+          const ta = document.getElementById('voice-transcript');
+          if (ta) ta.value = text;
+        };
+
+        recognition.onerror = () => {
+          stopListening();
+          const st = document.getElementById('voice-status-text');
+          if (st) st.textContent = 'Akses mikrofon ditolak/gagal. Silakan ketik atau ketuk contoh keluhan di bawah.';
+          showToast('Mikrofon tidak aktif. Gunakan contoh cepat atau ketik.', 'warning');
+        };
+
+        recognition.onend = () => {
+          const hadText = (document.getElementById('voice-transcript')?.value || '').trim().length > 3;
+          stopListening();
+          if (hadText) analyzeVoiceTranscript();
+        };
+
+        recognition.start();
+      } catch (e) {
+        stopListening();
+        showToast('Gagal mengaktifkan mikrofon. Gunakan input teks.', 'warning');
+      }
+    }
+
+    function stopListening() {
+      isListening = false;
+      if (recognition) {
+        try { recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+      document.getElementById('voice-pulse-ring')?.classList.add('hidden');
+      document.getElementById('voice-wave')?.classList.remove('wave-active');
+      const st = document.getElementById('voice-status-text');
+      if (st && st.textContent.startsWith('Mendengarkan')) {
+        st.textContent = 'Ketuk mikrofon untuk bicara lagi';
+      }
+    }
+
+    function parseComplaintOffline(text) {
+      const lower = text.toLowerCase();
+
+      // 1. Detect Honda Motor Model
+      let detectedMotor = null;
+      for (const m of HONDA_MODELS) {
+        if (m.aliases.some(a => lower.includes(a))) {
+          detectedMotor = m;
+          break;
+        }
+      }
+
+      // 2. Detect MIL Blink Code from speech (e.g., "kedip 12 kali", "kode 52")
+      let detectedMil = null;
+      const milMatch = lower.match(/(?:kedip(?:an)?|mil|kode|kuning)\s*(?:sebanyak\s*)?(\d{1,2})/);
+      if (milMatch) {
+        const num = parseInt(milMatch[1], 10);
+        detectedMil = MIL_CODES.find(c => c.code === num) || null;
+      }
+
+      // 3. Match Symptoms
+      const scored = SYMPTOMS_DB.map(s => {
+        let score = 0;
+        for (const kw of s.keywords) {
+          if (lower.includes(kw)) score += kw.includes(' ') ? 3 : 2;
+        }
+        if (detectedMotor && s.applyTo(detectedMotor)) score += 1;
+        else if (detectedMotor && !s.applyTo(detectedMotor)) score -= 2;
+        return { s, score };
+      }).filter(x => x.score > 1).sort((a, b) => b.score - a.score);
+
+      const primary = scored[0]?.s || SYMPTOMS_DB.find(s => s.id === 'mesin-brebet');
+      const secondary = scored.slice(1, 3).map(x => x.s);
+
+      return {
+        source: 'Parser NLP Offline',
+        transcript: text,
+        motor: detectedMotor,
+        symptom: primary,
+        secondarySymptoms: secondary,
+        mil: detectedMil
+      };
+    }
+
+    async function analyzeVoiceTranscript() {
+      const text = (document.getElementById('voice-transcript')?.value || '').trim();
+      if (!text) {
+        showToast('Silakan bicara atau ketik keluhan motor terlebih dahulu.', 'warning');
+        return;
+      }
+
+      const out = document.getElementById('voice-analysis-output');
+      out.classList.remove('hidden');
+      out.innerHTML = `<div class="p-4 text-center text-slate-500 text-xs font-semibold">Menganalisis keluhan Anda...</div>`;
+
+      // Always reliable offline NLP analysis
+      const result = parseComplaintOffline(text);
+      lastVoiceAnalysis = result;
+
+      const motorName = result.motor ? result.motor.name : 'Motor Honda (Umum)';
+      const ttsScript = `Hasil analisa untuk ${motorName}. Kemungkinan masalah utama adalah ${result.symptom.title}, dengan tingkat urgensi ${result.symptom.severity}. Langkah cek mandiri: ${result.symptom.selfCheck[0]}. Penanganan bengkel AHASS: ${result.symptom.ahassAction[0]}. ${result.mil ? `Ditemukan kode MIL ${result.mil.code}, yaitu gangguan pada ${result.mil.name}.` : ''}`;
+
+      out.innerHTML = `
+        <div class="p-3.5 rounded-2xl bg-red-50/70 dark:bg-red-950/25 border border-red-200 dark:border-red-900/60 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-[#CC0000] dark:text-red-400">${result.source}</span>
+              <h4 class="text-sm font-extrabold text-slate-900 dark:text-white leading-tight mt-0.5">${result.symptom.title}</h4>
+              <p class="text-[11px] font-semibold text-slate-600 dark:text-slate-300 mt-0.5">Terdeteksi: ${motorName}</p>
+            </div>
+            ${severityBadge(result.symptom.severity)}
+          </div>
+
+          ${result.mil ? `
+            <div class="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-[11px] text-amber-900 dark:text-amber-200">
+              <strong>⚠️ Kode MIL ${result.mil.code} (${result.mil.name}):</strong> ${result.mil.impact}
+              <div class="mt-1"><strong>Cek:</strong> ${result.mil.action}</div>
+            </div>` : ''}
+
+          <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200/80 dark:border-emerald-900/60 text-[11px] text-emerald-900 dark:text-emerald-200">
+            <strong>🔧 Cek Mandiri:</strong> ${result.symptom.selfCheck.join(' ')}
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-900/60 text-[11px] text-blue-900 dark:text-blue-200">
+            <strong>🏢 Penanganan Bengkel / AHASS:</strong> ${result.symptom.ahassAction.join(' ')}
+          </div>
+
+          <!-- TTS Button -->
+          <button id="btn-voice-tts" onclick="speakText('${ttsScript.replace(/'/g, "\\'")}', 'btn-voice-tts')"
+            class="w-full py-2.5 px-3 rounded-xl bg-[#CC0000] hover:bg-[#9A0007] text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            Dengarkan Penjelasan
+          </button>
+
+          <!-- Action Buttons -->
+          <div class="grid grid-cols-2 gap-2">
+            ${result.motor ? `<button onclick="closeVoiceModal(); openMotorDetail('${result.motor.id}', '${result.symptom.id}')" class="py-2 px-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-[11px]">Buka Motor</button>` : `<button onclick="closeVoiceModal(); switchTab('diagnosa')" class="py-2 px-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-bold text-[11px]">Daftar Motor</button>`}
+            ${result.mil ? `<button onclick="closeVoiceModal(); switchTab('mil'); setMilAndSim(${result.mil.code})" class="py-2 px-2 rounded-xl bg-amber-500 text-slate-950 font-bold text-[11px]">Cek Kode MIL ${result.mil.code}</button>` : `<button onclick="saveVoiceToHistory()" class="py-2 px-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">Simpan Riwayat</button>`}
+            ${result.mil ? `<button onclick="saveVoiceToHistory()" class="py-2 px-2 rounded-xl bg-emerald-600 text-white font-bold text-[11px]">Simpan Riwayat</button>` : ''}
+            <button onclick="shareVoiceReportWA()" class="${result.mil ? '' : 'col-span-2'} py-2 px-2 rounded-xl bg-[#25D366]/15 border border-[#25D366]/40 text-emerald-800 dark:text-emerald-300 font-bold text-[11px]">Salin / Kirim WA</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveVoiceToHistory() {
+      if (!lastVoiceAnalysis) return;
+      const r = lastVoiceAnalysis;
+      state.history.unshift({
+        id: 'hist-' + Date.now(),
+        type: 'Diagnosa Suara',
+        date: new Date().toISOString().split('T')[0],
+        vehicleName: r.motor ? r.motor.name : 'Motor Honda (Umum)',
+        plate: '-',
+        km: 0,
+        title: r.symptom.title,
+        note: `Keluhan suara: "${r.transcript}". ${r.mil ? `Kode MIL ${r.mil.code} (${r.mil.name}). ` : ''}Cek: ${r.symptom.selfCheck[0]}`
+      });
+      saveState();
+      showToast('Diagnosa suara disimpan ke tab Riwayat!', 'success');
+    }
+
+    function shareVoiceReportWA() {
+      if (!lastVoiceAnalysis) return;
+      const r = lastVoiceAnalysis;
+      const msg = `*Laporan Diagnosa Suara - MotoCek Honda*\nMotor: ${r.motor ? r.motor.name : 'Umum'}\nKeluhan: "${r.transcript}"\nDiagnosa: *${r.symptom.title}* (${r.symptom.severity})${r.mil ? `\nKode MIL: ${r.mil.code} (${r.mil.name})` : ''}\nCek Mandiri: ${r.symptom.selfCheck[0]}`;
+      copyTextFallback(msg, 'Laporan diagnosa disalin untuk WhatsApp!');
+    }
+
+    // =========================================================================
+    // 8. FITUR BARU: MODAL UNDUH & INSTALL APLIKASI ANDROID
+    // =========================================================================
+    function openDownloadModal() {
+      const canInstall = !!deferredInstallPrompt;
+      const html = `
+        <div class="bg-[#CC0000] text-white p-4 flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-sm font-extrabold">Unduh & Install Aplikasi Android</h3>
+            <p class="text-[11px] text-white/85">Gunakan MotoCek Honda secara offline di HP</p>
+          </div>
+          <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center">✕</button>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-3 text-xs flex-1">
+          ${canInstall ? `
+            <button onclick="triggerNativeInstall()" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold flex items-center justify-center gap-2 shadow-md">
+              Install Langsung ke Android (PWA)
+            </button>` : ''}
+
+          <!-- Option 1: Offline HTML -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="font-extrabold text-slate-900 dark:text-white">1. Unduh Aplikasi Offline (HTML)</div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[10px] font-bold">Siap Pakai</span>
+            </div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300">Mengunduh seluruh file aplikasi tunggal <strong>MotoCek-Honda-v2.html</strong> ke perangkat Anda agar bisa dibuka offline kapan saja.</p>
+            <button onclick="downloadOfflineHTML()" class="w-full py-2.5 rounded-xl bg-[#CC0000] hover:bg-[#9A0007] text-white font-bold transition">
+              Unduh MotoCek-Honda-v2.html
+            </button>
+          </div>
+
+          <!-- Option 2: PWA Files -->
+          <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="font-extrabold text-slate-900 dark:text-white">2. Unduh File PWA (untuk Hosting)</div>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300">Generate & unduh <code>manifest.json</code> dan <code>sw.js</code> agar aplikasi bisa di-install sebagai PWA native Android.</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="downloadManifestJSON()" class="py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-[11px]">Unduh manifest.json</button>
+              <button onclick="downloadServiceWorkerJS()" class="py-2 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-[11px]">Unduh sw.js</button>
+            </div>
+          </div>
+
+          <!-- Option 3: Guide to APK -->
+          <div class="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-1.5 text-[11px]">
+            <div class="font-extrabold text-amber-900 dark:text-amber-200">3. Pasang di Android & Convert ke APK</div>
+            <p class="text-amber-900/90 dark:text-amber-200/90">
+              <strong>Cara Cepat:</strong> Buka file di Chrome Android → ketuk menu <strong>⋮</strong> → pilih <strong>"Tambahkan ke Layar Utama"</strong>.
+            </p>
+            <p class="text-amber-900/90 dark:text-amber-200/90">
+              <strong>Catatan APK:</strong> File HTML/PWA perlu di-wrap jika ingin ekstensi <code>.apk</code>. Anda bisa menggunakan <strong>PWABuilder.com</strong> (dari URL hosting) atau <strong>Capacitor + Android Studio</strong>.
+            </p>
+          </div>
+        </div>
+      `;
+      openModal(html);
+    }
+
+    function triggerNativeInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(() => {
+        deferredInstallPrompt = null;
+        closeModal();
+      });
+    }
+
+    function downloadOfflineHTML() {
+      const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'MotoCek-Honda-v2.html';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('MotoCek-Honda-v2.html berhasil diunduh!', 'success');
+    }
+
+    function downloadManifestJSON() {
+      const manifest = {
+        name: 'MotoCek Honda — Deteksi Kerusakan & Servis',
+        short_name: 'MotoCek Honda',
+        start_url: './MotoCek-Honda-v2.html',
+        display: 'standalone',
+        background_color: '#F4F6F8',
+        theme_color: '#CC0000',
+        lang: 'id',
+        icons: []
+      };
+      const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'manifest.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('manifest.json berhasil diunduh!', 'success');
+    }
+
+    function downloadServiceWorkerJS() {
+      const sw = `const CACHE_NAME = 'motocok-honda-v2';\nself.addEventListener('install', (e) => {\n  e.waitUntil(caches.open(CACHE_NAME).then((c) => c.addAll(['./', './MotoCek-Honda-v2.html'])));\n});\nself.addEventListener('fetch', (e) => {\n  e.respondWith(caches.match(e.request).then((r) => r || fetch(e.request)));\n});\n`;
+      const blob = new Blob([sw], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'sw.js';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('sw.js berhasil diunduh!', 'success');
+    }
+
+    // =========================================================================
+    // 9. NAVIGATION (4 TABS)
+    // =========================================================================
+    function switchTab(tabId) {
+      state.activeTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === tabId;
+        const pill = btn.querySelector('.nav-active-pill');
+        const label = btn.querySelector('.nav-label');
+        pill.className = active
+          ? 'nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 bg-red-100 dark:bg-red-950/70 text-[#CC0000] relative'
+          : 'nav-active-pill w-12 h-7 rounded-full flex items-center justify-center mb-0.5 text-slate-500 dark:text-slate-400 relative';
+        label.className = active
+          ? 'nav-label text-[10px] font-bold text-[#CC0000]'
+          : 'nav-label text-[10px] font-semibold text-slate-500 dark:text-slate-400';
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (tabId === 'servis') renderServiceTab();
+      if (tabId === 'riwayat') renderHistoryTab();
+    }
+
+    // =========================================================================
+    // 10. TAB 1: DIAGNOSA
+    // =========================================================================
+    function populateWizardSelect() {
+      const sel = document.getElementById('wizard-motor');
+      sel.innerHTML = '<option value="">-- Pilih Model Motor Honda --</option>' +
+        HONDA_MODELS.map(m => `<option value="${m.id}">${m.name} (${m.category})</option>`).join('');
+    }
+
+    function runWizardDiagnosis() {
+      const motorId = document.getElementById('wizard-motor').value;
+      const cat = document.getElementById('wizard-category').value;
+      const out = document.getElementById('wizard-result');
+      if (!motorId || !cat) { out.classList.add('hidden'); return; }
+
+      const motor = getModelById(motorId);
+      const matches = SYMPTOMS_DB.filter(s => s.applyTo(motor) && s.category === cat);
+      out.classList.remove('hidden');
+
+      if (matches.length === 0) {
+        out.innerHTML = `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs">Kategori <strong>${cat}</strong> tidak tersedia pada <strong>${motor.name}</strong>.</div>`;
+        return;
+      }
+
+      out.innerHTML = `
+        <div class="p-3 rounded-xl bg-red-50/70 dark:bg-red-950/25 border border-red-200/80 dark:border-red-900/60 space-y-2">
+          ${matches.map(s => `
+            <div class="bg-white dark:bg-[#1E293B] rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-700">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-xs font-bold">${s.title}</div>
+                ${severityBadge(s.severity)}
+              </div>
+              <div class="text-[11px] text-slate-600 dark:text-slate-300 mt-1"><strong>Cek awal:</strong> ${s.selfCheck[0]}</div>
+              <button onclick="openMotorDetail('${motor.id}', '${s.id}')" class="mt-1.5 text-[11px] font-bold text-[#CC0000]">Lihat Detail Lengkap →</button>
+            </div>
+          `).join('')}
+        </div>`;
+    }
+
+    function severityBadge(sev) {
+      if (sev === 'Kritis') return `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300">Kritis</span>`;
+      if (sev === 'Sedang') return `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300">Sedang</span>`;
+      return `<span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300">Ringan</span>`;
+    }
+
+    function setMotorFilter(cat) {
+      state.motorFilter = cat;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        const active = btn.getAttribute('data-filter') === cat;
+        btn.className = active
+          ? 'filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-[#CC0000] text-white shadow-sm'
+          : 'filter-chip shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition bg-white dark:bg-[#1E293B] text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700';
+      });
+      renderMotorList();
+    }
+
+    function clearSearch() {
+      document.getElementById('search-motor').value = '';
+      renderMotorList();
+    }
+
+    function renderMotorList() {
+      const q = document.getElementById('search-motor').value.trim().toLowerCase();
+      document.getElementById('btn-clear-search').classList.toggle('hidden', !q);
+
+      const filtered = HONDA_MODELS.filter(m => {
+        if (state.motorFilter !== 'Semua' && m.category !== state.motorFilter) return false;
+        if (!q) return true;
+        if (m.name.toLowerCase().includes(q) || m.category.toLowerCase().includes(q) || m.cooling.toLowerCase().includes(q)) return true;
+        return SYMPTOMS_DB.filter(s => s.applyTo(m)).some(s =>
+          s.title.toLowerCase().includes(q) || s.keywords.some(k => k.includes(q))
+        );
+      });
+
+      document.getElementById('motor-count-label').textContent = `${filtered.length} model`;
+      const container = document.getElementById('motor-list');
+
+      container.innerHTML = filtered.length === 0
+        ? `<div class="bg-white dark:bg-[#1E293B] rounded-2xl p-6 text-center text-xs text-slate-500 border border-slate-200 dark:border-slate-700">Tidak ditemukan. Coba kata kunci lain atau gunakan Asisten Suara.</div>`
+        : filtered.map(m => {
+          const count = SYMPTOMS_DB.filter(s => s.applyTo(m)).length;
+          const catColor = m.category === 'Matic' ? 'bg-red-50 dark:bg-red-950/50 text-[#CC0000] dark:text-red-400'
+            : m.category === 'Bebek' ? 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300'
+            : 'bg-slate-900 dark:bg-slate-700 text-white';
+          return `
+            <div onclick="openMotorDetail('${m.id}')" class="bg-white dark:bg-[#1E293B] rounded-2xl p-3.5 shadow-m3 border border-slate-200/80 dark:border-slate-700/70 hover:border-[#CC0000]/50 active:scale-[0.99] transition cursor-pointer">
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 mb-1">
+                    <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${catColor}">${m.category}</span>
+                    ${m.cooling === 'Cairan' ? `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 dark:bg-cyan-950/50 text-cyan-700 dark:text-cyan-300">Radiator</span>` : ''}
+                  </div>
+                  <h4 class="text-[13px] font-extrabold text-slate-900 dark:text-white truncate">${m.name}</h4>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${count} gejala</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-100 dark:border-slate-700/70 text-[10px] text-slate-500">
+                <div><span class="block text-slate-400">Mesin</span><strong class="text-slate-700 dark:text-slate-200">${m.engine.split(' ')[0]} cc</strong></div>
+                <div><span class="block text-slate-400">Transmisi</span><strong class="text-slate-700 dark:text-slate-200">${m.transmission}</strong></div>
+                <div><span class="block text-slate-400">Oli</span><strong class="text-slate-700 dark:text-slate-200">±${m.oilCap}</strong></div>
+              </div>
+            </div>`;
+        }).join('');
+    }
+
+    function openMotorDetail(motorId, openSymptomId = null) {
+      const m = getModelById(motorId);
+      const symptoms = SYMPTOMS_DB.filter(s => s.applyTo(m));
+
+      openModal(`
+        <div class="bg-[#CC0000] dark:bg-[#9A0007] text-white p-4 shrink-0">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[10px] uppercase font-bold text-white/80">${m.category} • ${m.transmission} • Pendingin ${m.cooling}</div>
+              <h3 class="text-base font-extrabold leading-tight mt-0.5">${m.name}</h3>
+            </div>
+            <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center shrink-0">✕</button>
+          </div>
+        </div>
+        <div class="p-4 overflow-y-auto space-y-2.5 flex-1">
+          ${symptoms.map((s, idx) => {
+            const tts = `${s.title}. Cek mandiri: ${s.selfCheck[0]}. Penanganan bengkel: ${s.ahassAction[0]}`.replace(/'/g, "\\'");
+            return `
+            <details ${(openSymptomId ? s.id === openSymptomId : idx === 0) ? 'open' : ''} class="group bg-slate-50 dark:bg-slate-900/70 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
+              <summary class="list-none p-3 cursor-pointer flex items-start justify-between gap-2">
+                <div>
+                  <div class="text-[10px] font-bold text-[#CC0000] uppercase">${s.category}</div>
+                  <div class="text-xs font-bold text-slate-900 dark:text-white mt-0.5">${s.title}</div>
+                </div>
+                ${severityBadge(s.severity)}
+              </summary>
+              <div class="px-3 pb-3 pt-1 space-y-2 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
+                ${s.safetyWarning ? `<div class="p-2 rounded-xl bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-200 font-semibold">⚠️ ${s.safetyWarning}</div>` : ''}
+                <div><strong>Penyebab:</strong> ${s.causes.join(', ')}.</div>
+                <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-200"><strong>🔧 Cek Mandiri:</strong> ${s.selfCheck.join(' ')}</div>
+                <div class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/30 text-blue-900 dark:text-blue-200"><strong>🏢 AHASS:</strong> ${s.ahassAction.join(' ')}</div>
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                  <button onclick="speakText('${tts}')" class="py-2 rounded-xl bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold">🔊 Dengarkan</button>
+                  <button onclick="logSymptomToHistory('${m.id}', '${s.id}')" class="py-2 rounded-xl bg-[#CC0000] text-white font-bold">Catat Riwayat</button>
+                </div>
+              </div>
+            </details>`;
+          }).join('')}
+        </div>
+      `);
+    }
+
+    function logSymptomToHistory(motorId, symptomId) {
+      const m = getModelById(motorId);
+      const s = SYMPTOMS_DB.find(x => x.id === symptomId);
+      if (!s) return;
+      state.history.unshift({
+        id: 'hist-' + Date.now(),
+        type: 'Diagnosa Kerusakan',
+        date: new Date().toISOString().split('T')[0],
+        vehicleName: m.name,
+        plate: '-',
+        km: 0,
+        title: s.title,
+        note: `Kategori: ${s.category} (${s.severity}). Cek awal: ${s.selfCheck[0]}`
+      });
+      saveState();
+      closeModal();
+      showToast('Temuan dicatat ke Riwayat!', 'success');
+      switchTab('riwayat');
+    }
+
+    // =========================================================================
+    // 11. TAB 2: KODE MIL
+    // =========================================================================
+    function adjustMil(type, delta) {
+      if (state.isSimulatingMil) return;
+      if (type === 'long') state.milLong = Math.max(0, Math.min(6, state.milLong + delta));
+      else state.milShort = Math.max(0, Math.min(9, state.milShort + delta));
+      updateMilDisplay();
+    }
+
+    function updateMilDisplay() {
+      const total = state.milLong * 10 + state.milShort;
+      document.getElementById('mil-long-val').textContent = state.milLong;
+      document.getElementById('mil-short-val').textContent = state.milShort;
+      document.getElementById('mil-total-display').textContent = total;
+      const box = document.getElementById('mil-diagnosis-box');
+      const found = MIL_CODES.find(c => c.code === total);
+      box.innerHTML = found
+        ? `<div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300/80 dark:border-amber-800 space-y-1 text-[11px]">
+            <div class="font-extrabold text-amber-900 dark:text-amber-300">Kode ${found.code}: ${found.name}</div>
+            <div><strong>Dampak:</strong> ${found.impact}</div>
+            <div><strong>Penanganan:</strong> ${found.action}</div>
+          </div>`
+        : `<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px]">Kode <strong>${total}</strong> tidak ada di daftar standar PGM-FI.</div>`;
+    }
+
+    function renderMilReference() {
+      document.getElementById('mil-reference-list').innerHTML = MIL_CODES.map(c => `
+        <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-3.5 shadow-m3 border border-slate-200/80 dark:border-slate-700/70">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs">Kode ${c.code}</span>
+                <h4 class="text-xs font-extrabold text-slate-900 dark:text-white">${c.name}</h4>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">${c.desc}</p>
+            </div>
+            <button onclick="setMilAndSim(${c.code})" class="shrink-0 text-[10px] font-bold px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">Tes</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setMilAndSim(code) {
+      state.milLong = Math.floor(code / 10);
+      state.milShort = code % 10;
+      updateMilDisplay();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      setTimeout(() => simulateMilBlink(), 300);
+    }
+
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    async function simulateMilBlink() {
+      if (state.isSimulatingMil || (state.milLong === 0 && state.milShort === 0)) return;
+      state.isSimulatingMil = true;
+      const lamp = document.getElementById('mil-lamp');
+      const status = document.getElementById('mil-sim-status');
+      status.textContent = 'Berkedip...';
+      for (let i = 0; i < state.milLong; i++) {
+        lamp.classList.add('mil-lamp-on'); await sleep(1050); lamp.classList.remove('mil-lamp-on'); await sleep(320);
+      }
+      for (let i = 0; i < state.milShort; i++) {
+        lamp.classList.add('mil-lamp-on'); await sleep(280); lamp.classList.remove('mil-lamp-on'); await sleep(280);
+      }
+      status.textContent = 'Selesai';
+      state.isSimulatingMil = false;
+    }
+
+    // =========================================================================
+    // 12. TAB 3: SERVIS
+    // =========================================================================
+    function computeServiceItems(v) {
+      const m = getModelById(v.modelId);
+      const km = Number(v.currentKm) || 0;
+      const li = v.lastItems || {};
+      const daysSince = Math.max(0, Math.floor((Date.now() - new Date(v.lastServiceDate + 'T00:00:00').getTime()) / 86400000));
+      const daysInt = (Number(v.oilIntervalMonths) || 3) * 30;
+      const oilLast = li.oil ?? v.lastServiceKm ?? 0;
+      const oilInt = Number(v.oilIntervalKm) || 3000;
+      const oilRemKm = (oilLast + oilInt) - km;
+      const items = [{
+        key: 'oil', label: `Oli Mesin (±${m.oilCap})`, remKm: oilRemKm,
+        progress: Math.min(100, Math.max(0, ((km - oilLast) / oilInt) * 100)),
+        status: (oilRemKm <= 0 || daysInt - daysSince <= 0) ? 'due' : (oilRemKm <= 500 ? 'soon' : 'ok')
+      }];
+      if (m.category === 'Matic') {
+        const gRem = ((li.gardan ?? 0) + 8000) - km;
+        items.push({ key: 'gardan', label: 'Oli Gardan (Matic)', remKm: gRem, progress: Math.min(100, Math.max(0, ((km - (li.gardan ?? 0)) / 8000) * 100)), status: gRem <= 0 ? 'due' : gRem <= 800 ? 'soon' : 'ok' });
+        const cRem = ((li.cvtCheck ?? 0) + 8000) - km;
+        items.push({ key: 'cvtCheck', label: 'Cek CVT & V-Belt', remKm: cRem, progress: Math.min(100, Math.max(0, ((km - (li.cvtCheck ?? 0)) / 8000) * 100)), status: cRem <= 0 ? 'due' : cRem <= 800 ? 'soon' : 'ok' });
+      } else {
+        const rLast = li.chain ?? Math.max(0, km - 400);
+        const rRem = (rLast + 1000) - km;
+        items.push({ key: 'chain', label: 'Lumasi & Setel Rantai/Gir', remKm: rRem, progress: Math.min(100, Math.max(0, ((km - rLast) / 1000) * 100)), status: rRem <= 0 ? 'due' : rRem <= 200 ? 'soon' : 'ok' });
+      }
+      if (m.cooling === 'Cairan') {
+        const colRem = ((li.coolant ?? 0) + 12000) - km;
+        items.push({ key: 'coolant', label: 'Air Radiator (Coolant)', remKm: colRem, progress: Math.min(100, Math.max(0, ((km - (li.coolant ?? 0)) / 12000) * 100)), status: colRem <= 0 ? 'due' : colRem <= 1000 ? 'soon' : 'ok' });
+      }
+      return items;
+    }
+
+    function renderServiceTab() {
+      let okCount = 0, soonCount = 0, dueCount = 0;
+      const listEl = document.getElementById('vehicle-reminder-list');
+      listEl.innerHTML = state.vehicles.map(v => {
+        const m = getModelById(v.modelId);
+        const items = computeServiceItems(v);
+        const st = items.some(i => i.status === 'due') ? 'due' : items.some(i => i.status === 'soon') ? 'soon' : 'ok';
+        if (st === 'due') dueCount++; else if (st === 'soon') soonCount++; else okCount++;
+        const badge = st === 'due' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-700">Terlambat</span>`
+          : st === 'soon' ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Segera Servis</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Aman</span>`;
+
+        return `
+          <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-4 shadow-m3 border border-slate-200/80 dark:border-slate-700/70 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="text-sm font-extrabold">${v.owner}</h3>
+                  <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10px] font-bold">${v.plate}</span>
+                </div>
+                <p class="text-[11px] text-slate-500">${m.name} • ${formatKm(v.currentKm)}</p>
+              </div>
+              ${badge}
+            </div>
+            <div class="space-y-1.5">
+              ${items.map(it => `
+                <div>
+                  <div class="flex justify-between text-[11px]">
+                    <span>${it.label}</span>
+                    <strong class="${it.status === 'due' ? 'text-red-600' : ''}">${it.remKm <= 0 ? 'Lewat ' + formatKm(Math.abs(it.remKm)) : 'Sisa ' + formatKm(it.remKm)}</strong>
+                  </div>
+                  <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+                    <div class="h-full ${it.status === 'due' ? 'bg-red-500' : it.status === 'soon' ? 'bg-amber-500' : 'bg-emerald-500'}" style="width:${it.progress}%"></div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100 dark:border-slate-700">
+              <button onclick="openUpdateKmModal('${v.id}')" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-[11px] font-bold">Update KM</button>
+              <button onclick="openMarkServicedModal('${v.id}')" class="py-2 rounded-xl bg-emerald-600 text-white text-[11px] font-bold">Tandai Servis</button>
+              <button onclick="sendWhatsAppReminder('${v.id}')" class="py-2 rounded-xl bg-[#25D366]/15 text-emerald-800 dark:text-emerald-300 border border-[#25D366]/40 text-[11px] font-bold">Kirim WA</button>
+              <button onclick="downloadICS('${v.id}')" class="py-2 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 text-[11px] font-bold">Alarm .ics</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('service-summary-pills').innerHTML = `
+        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-2 text-center"><div class="text-base font-extrabold text-emerald-700">${okCount}</div><div class="text-[10px]">Aman</div></div>
+        <div class="rounded-xl bg-amber-50 dark:bg-amber-950/40 p-2 text-center"><div class="text-base font-extrabold text-amber-700">${soonCount}</div><div class="text-[10px]">Segera</div></div>
+        <div class="rounded-xl bg-red-50 dark:bg-red-950/40 p-2 text-center"><div class="text-base font-extrabold text-red-700">${dueCount}</div><div class="text-[10px]">Terlambat</div></div>`;
+      document.getElementById('nav-servis-dot').classList.toggle('hidden', dueCount === 0);
+    }
+
+    function openVehicleModal() {
+      openModal(`
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+          <h3 class="text-sm font-extrabold">Tambah Motor Konsumen</h3>
+          <button onclick="closeModal()">✕</button>
+        </div>
+        <form onsubmit="saveNewVehicle(event)" class="p-4 space-y-3 text-xs">
+          <input name="owner" required placeholder="Nama Pemilik" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2" />
+          <div class="grid grid-cols-2 gap-2">
+            <input name="phone" placeholder="No. WA (0812...)" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2" />
+            <input name="plate" required placeholder="Plat Nomor" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 uppercase" />
+          </div>
+          <select name="modelId" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2">
+            ${HONDA_MODELS.map(m => `<option value="${m.id}">${m.name}</option>`).join('')}
+          </select>
+          <input name="currentKm" type="number" required value="0" placeholder="KM Saat Ini" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#CC0000] text-white font-bold">Simpan Motor</button>
+        </form>
+      `);
+    }
+
+    function saveNewVehicle(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const km = Number(fd.get('currentKm')) || 0;
+      state.vehicles.unshift({
+        id: 'veh-' + Date.now(), owner: fd.get('owner'), phone: fd.get('phone'), plate: fd.get('plate').toUpperCase(),
+        modelId: fd.get('modelId'), currentKm: km, lastServiceDate: new Date().toISOString().split('T')[0],
+        lastServiceKm: km, oilIntervalKm: 3000, oilIntervalMonths: 3,
+        lastItems: { oil: km, gardan: km, cvtCheck: km, chain: km, coolant: km }
+      });
+      saveState(); closeModal(); renderServiceTab(); showToast('Motor ditambahkan!', 'success');
+    }
+
+    function openUpdateKmModal(id) {
+      const v = state.vehicles.find(x => x.id === id);
+      openModal(`
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between"><h3 class="text-sm font-extrabold">Update KM (${v.plate})</h3><button onclick="closeModal()">✕</button></div>
+        <form onsubmit="submitUpdateKm(event, '${id}')" class="p-4 space-y-3 text-xs">
+          <input name="km" type="number" required value="${v.currentKm}" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2.5 font-bold text-base" />
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#CC0000] text-white font-bold">Simpan KM</button>
+        </form>
+      `);
+    }
+
+    function submitUpdateKm(e, id) {
+      e.preventDefault();
+      const v = state.vehicles.find(x => x.id === id);
+      if (v) { v.currentKm = Number(new FormData(e.target).get('km')) || 0; saveState(); renderServiceTab(); }
+      closeModal(); showToast('Odometer diperbarui!', 'success');
+    }
+
+    function openMarkServicedModal(id) {
+      const v = state.vehicles.find(x => x.id === id);
+      const m = getModelById(v.modelId);
+      const today = new Date().toISOString().split('T')[0];
+      v.lastServiceDate = today;
+      v.lastServiceKm = v.currentKm;
+      v.lastItems = { oil: v.currentKm, gardan: v.currentKm, cvtCheck: v.currentKm, chain: v.currentKm, coolant: v.currentKm };
+      state.history.unshift({
+        id: 'hist-' + Date.now(), type: 'Servis', date: today,
+        vehicleName: `${v.owner} - ${m.name}`, plate: v.plate, km: v.currentKm,
+        title: 'Servis Rutin Selesai', note: `Seluruh jadwal komponen direset pada ${formatKm(v.currentKm)}.`
+      });
+      saveState(); renderServiceTab(); showToast('Servis dicatat ke Riwayat!', 'success');
+    }
+
+    function sendWhatsAppReminder(id) {
+      const v = state.vehicles.find(x => x.id === id);
+      const m = getModelById(v.modelId);
+      const msg = `Halo Kak ${v.owner}, pengingat servis *MotoCek Honda* untuk *${m.name}* (${v.plate}, ${formatKm(v.currentKm)}). Yuk jadwalkan servis agar motor tetap prima!`;
+      copyTextFallback(msg, 'Pesan pengingat WA disalin!');
+      let ph = (v.phone || '').replace(/\D/g, '');
+      if (ph.startsWith('0')) ph = '62' + ph.slice(1);
+      if (ph.length >= 9) window.open(`https://wa.me/${ph}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function downloadICS(id) {
+      const v = state.vehicles.find(x => x.id === id);
+      const m = getModelById(v.modelId);
+      const d = new Date(); d.setDate(d.getDate() + 3);
+      const p = (n) => String(n).padStart(2, '0');
+      const start = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}T090000`;
+      const ics = `BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nDTSTART:${start}\r\nDTEND:${start}\r\nSUMMARY:Servis Honda ${m.name} (${v.plate})\r\nEND:VEVENT\r\nEND:VCALENDAR`;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+      a.download = `servis-${v.plate.replace(/\s+/g, '-')}.ics`;
+      a.click();
+      showToast('File kalender .ics diunduh!', 'success');
+    }
+
+    function resetSampleVehicles() {
+      state.vehicles = JSON.parse(JSON.stringify(DEFAULT_VEHICLES));
+      saveState(); renderServiceTab(); showToast('Data demo dikembalikan!', 'success');
+    }
+
+    function testBrowserNotification() {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(p => showToast(p === 'granted' ? 'Notifikasi aktif!' : 'Notifikasi via toast dalam app.', 'info'));
+      } else showToast('Notifikasi via toast dalam app.', 'info');
+    }
+
+    // =========================================================================
+    // 13. TAB 4: RIWAYAT & BACKUP
+    // =========================================================================
+    function setHistoryFilter(f) {
+      state.historyFilter = f;
+      document.querySelectorAll('.hfilter-chip').forEach(btn => {
+        const active = btn.getAttribute('data-hfilter') === f;
+        btn.className = active
+          ? 'hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#CC0000] text-white transition shrink-0'
+          : 'hfilter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 transition shrink-0';
+      });
+      renderHistoryTab();
+    }
+
+    function renderHistoryTab() {
+      const filtered = state.history.filter(h => state.historyFilter === 'Semua' || h.type === state.historyFilter);
+      const el = document.getElementById('history-timeline');
+      el.innerHTML = filtered.length === 0
+        ? `<div class="bg-white dark:bg-[#1E293B] rounded-2xl p-6 text-center text-xs text-slate-500">Belum ada catatan.</div>`
+        : filtered.map(h => `
+          <div class="bg-white dark:bg-[#1E293B] rounded-2xl p-3.5 shadow-m3 border border-slate-200/80 dark:border-slate-700/70 space-y-1">
+            <div class="flex justify-between items-start">
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${h.type === 'Servis' ? 'bg-emerald-100 text-emerald-700' : h.type === 'Diagnosa Suara' ? 'bg-red-100 text-[#CC0000]' : 'bg-amber-100 text-amber-800'}">${h.type}</span>
+              <button onclick="deleteHistory('${h.id}')" class="text-slate-400 hover:text-red-500 text-xs">✕</button>
+            </div>
+            <h4 class="text-xs font-extrabold">${h.title}</h4>
+            <p class="text-[11px] text-slate-600 dark:text-slate-300">${h.vehicleName} ${h.plate !== '-' ? '• ' + h.plate : ''}</p>
+            <p class="text-[11px] text-slate-500">${h.note}</p>
+            <div class="text-[10px] text-slate-400">${formatDateID(h.date)}</div>
+          </div>`).join('');
+    }
+
+    function openAddHistoryModal() {
+      openModal(`
+        <div class="p-4 border-b border-slate-200 dark:border-slate-700 flex justify-between"><h3 class="text-sm font-extrabold">Tambah Catatan</h3><button onclick="closeModal()">✕</button></div>
+        <form onsubmit="submitAddHistory(event)" class="p-4 space-y-3 text-xs">
+          <select name="type" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border px-3 py-2"><option>Servis</option><option>Diagnosa Kerusakan</option></select>
+          <input name="vehicleName" required placeholder="Nama Motor / Konsumen" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border px-3 py-2" />
+          <input name="title" required placeholder="Judul" class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border px-3 py-2" />
+          <textarea name="note" rows="2" placeholder="Catatan..." class="w-full rounded-xl bg-slate-50 dark:bg-slate-900 border px-3 py-2"></textarea>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-[#CC0000] text-white font-bold">Simpan</button>
+        </form>
+      `);
+    }
+
+    function submitAddHistory(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.history.unshift({
+        id: 'hist-' + Date.now(), type: fd.get('type'), date: new Date().toISOString().split('T')[0],
+        vehicleName: fd.get('vehicleName'), plate: '-', km: 0, title: fd.get('title'), note: fd.get('note') || '-'
+      });
+      saveState(); closeModal(); renderHistoryTab(); showToast('Catatan disimpan!', 'success');
+    }
+
+    function deleteHistory(id) {
+      state.history = state.history.filter(h => h.id !== id);
+      saveState(); renderHistoryTab();
+    }
+
+    function copyHistoryReport() {
+      const text = 'RIWAYAT MOTOCEK HONDA\n' + state.history.slice(0, 15).map(h => `- [${formatDateID(h.date)}] ${h.type}: ${h.title} (${h.vehicleName})`).join('\n');
+      copyTextFallback(text, 'Ringkasan laporan disalin!');
+    }
+
+    function openBackupGuideModal() {
+      openModal(`
+        <div class="bg-slate-900 text-white p-4 flex justify-between items-center">
+          <h3 class="text-sm font-extrabold">Backup & Restore Data</h3>
+          <button onclick="closeModal()">✕</button>
+        </div>
+        <div class="p-4 space-y-3 text-xs">
+          <p class="text-slate-600 dark:text-slate-300">Semua data kendaraan & riwayat tersimpan di browser Anda. Unduh file cadangan JSON secara berkala.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportDataJSON()" class="py-2.5 rounded-xl bg-[#CC0000] text-white font-bold">Ekspor JSON</button>
+            <button onclick="document.getElementById('import-json-input').click()" class="py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-bold">Impor JSON</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function exportDataJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify({ vehicles: state.vehicles, history: state.history }, null, 2)], { type: 'application/json' }));
+      a.download = `motocok-honda-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      showToast('Cadangan JSON diunduh!', 'success');
+    }
+
+    function handleImportJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => {
+        try {
+          const p = JSON.parse(ev.target.result);
+          if (Array.isArray(p.vehicles)) state.vehicles = p.vehicles;
+          if (Array.isArray(p.history)) state.history = p.history;
+          saveState(); renderServiceTab(); renderHistoryTab(); closeModal(); showToast('Data dipulihkan!', 'success');
+        } catch { showToast('File JSON tidak valid.', 'error'); }
+      };
+      r.readAsText(file);
+      e.target.value = '';
+    }
+
+    // Modal Helpers
+    function openModal(html) {
+      document.getElementById('modal-content').innerHTML = html;
+      document.getElementById('modal-overlay').classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    function handleOverlayClick(e) {
+      if (e.target.id === 'modal-overlay') closeVoiceModal();
+    }
+
+    // Bootstrap
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      populateWizardSelect();
+      renderMotorList();
+      updateMilDisplay();
+      renderMilReference();
+      renderServiceTab();
+      renderHistoryTab();
+    });
+  </script>
+</body>
+</html>
+```

@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">MotoCek Honda</string>
+    <string name="app_subtitle">Asisten Suara &amp; Pengingat Servis</string>
+    <string name="tab_diagnosa">Diagnosa</string>
+    <string name="tab_mil">Kode MIL</string>
+    <string name="tab_servis">Servis</string>
+    <string name="tab_riwayat">Riwayat</string>
+    <string name="cd_voice_assistant">Buka Asisten Suara Diagnosa</string>
+    <string name="cd_toggle_theme">Ubah mode gelap atau terang</string>
+    <string name="cd_backup_guide">Buka backup dan restore data</string>
+    <string name="cd_clear_search">Hapus teks pencarian</string>
+    <string name="cd_close_dialog">Tutup dialog</string>
+    <string name="cd_delete_history">Hapus catatan riwayat</string>
+    <string name="cd_delete_vehicle">Hapus motor</string>
+    <string name="cd_mil_lamp">Lampu indikator MIL PGM-FI</string>
+</resources>

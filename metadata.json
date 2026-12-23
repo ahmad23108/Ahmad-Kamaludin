@@ -1,0 +1,6 @@
+{
+  "name": "MotoCek Honda",
+  "description": "Deteksi kerusakan motor Honda, asisten suara diagnosa Bahasa Indonesia, pembaca kedipan kode MIL PGM-FI, pengingat servis multi-motor, dan riwayat servis offline.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
